@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PipeWire Effects
+GenericName=Audio Effects
+Comment=Add equalizers, impulse responses and plugins to PipeWire devices
+Exec=pwfx
+Icon=audio-effects
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;Settings;Qt;
+Keywords=equalizer;eq;convolver;impulse;pipewire;ladspa;lv2;filter;
