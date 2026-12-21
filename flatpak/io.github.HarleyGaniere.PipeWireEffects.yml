@@ -1,0 +1,47 @@
+app-id: io.github.HarleyGaniere.PipeWireEffects
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: pwfx
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Breeze colors and fonts from the Plasma settings.
+  - --filesystem=xdg-config/kdeglobals:ro
+  # Chains run as host PipeWire processes under systemd user services, so the
+  # app runs pw-dump, wpctl and systemctl --user on the host.
+  - --talk-name=org.freedesktop.Flatpak
+  # Chain configs and the pwfx@.service unit are read by the host.
+  - --filesystem=xdg-config/pwfx:create
+  - --filesystem=xdg-config/systemd/user:create
+  # Impulse response files are referenced by their real path.
+  - --filesystem=home:ro
+  # LADSPA plugins installed on the system (/usr/lib*/ladspa).
+  - --filesystem=host-os:ro
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/pipewire-effects/cargo
+    CARGO_NET_OFFLINE: 'true'
+modules:
+  - name: pipewire-effects
+    buildsystem: simple
+    build-commands:
+      - cargo --offline build --release
+      - install -Dm755 target/release/pwfx /app/bin/pwfx
+      - install -Dm644 data/${FLATPAK_ID}.desktop /app/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 data/${FLATPAK_ID}.svg /app/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - install -Dm644 data/${FLATPAK_ID}.metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - target
+          - .flatpak-builder
+          - build-dir
+          - repo
+      - cargo-sources.json

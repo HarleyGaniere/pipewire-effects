@@ -1,0 +1,21 @@
+name: Flatpak
+
+on:
+  push:
+    branches: [main, flatpak]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: pipewire-effects.flatpak
+          manifest-path: flatpak/io.github.HarleyGaniere.PipeWireEffects.yml
+          cache-key: flatpak-builder-${{ github.sha }}

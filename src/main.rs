@@ -1,6 +1,7 @@
 mod bridge;
 mod confgen;
 mod eq;
+mod host;
 mod model;
 mod pipewire;
 mod plugins;
@@ -14,14 +15,11 @@ fn choose_style() {
     if std::env::var_os("QT_QUICK_CONTROLS_STYLE").is_some() || !QQuickStyle::name().is_empty() {
         return;
     }
-    let kde_style = [
-        "/usr/lib/qt6/qml/org/kde/desktop",
-        "/usr/lib64/qt6/qml/org/kde/desktop",
-        "/usr/lib/x86_64-linux-gnu/qt6/qml/org/kde/desktop",
-        "/usr/lib/aarch64-linux-gnu/qt6/qml/org/kde/desktop",
-    ]
-    .iter()
-    .any(|p| std::path::Path::new(p).is_dir());
+    // Distribution layouts, then the KDE Flatpak runtime's.
+    let kde_style = ["/usr/lib", "/usr/lib64", "/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu"]
+        .iter()
+        .flat_map(|lib| ["qt6/qml", "qml"].map(|qml| format!("{lib}/{qml}/org/kde/desktop")))
+        .any(|p| std::path::Path::new(&p).is_dir());
     QQuickStyle::set_style(&QString::from(if kde_style { "org.kde.desktop" } else { "Fusion" }));
 }
 

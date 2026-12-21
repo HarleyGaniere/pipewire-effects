@@ -1,12 +1,12 @@
 //! Finds LADSPA and LV2 plugins and reads their ports.
 
+use crate::host;
 use crate::model::ControlPort;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::ffi::{c_char, c_int, c_ulong, CStr};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
@@ -108,7 +108,7 @@ unsafe fn cstr(p: *const c_char) -> String {
 
 pub fn ladspa_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
-    if let Some(env) = std::env::var_os("LADSPA_PATH") {
+    if let Some(env) = std::env::var_os("LADSPA_PATH").filter(|_| !host::in_flatpak()) {
         dirs.extend(std::env::split_paths(&env));
     }
     if let Some(home) = std::env::var_os("HOME") {
@@ -122,7 +122,7 @@ pub fn ladspa_dirs() -> Vec<PathBuf> {
         "/usr/lib/x86_64-linux-gnu/ladspa",
         "/usr/lib/aarch64-linux-gnu/ladspa",
     ] {
-        dirs.push(d.into());
+        dirs.push(host::to_sandbox(Path::new(d)));
     }
     let mut seen = HashSet::new();
     dirs.into_iter()
@@ -130,8 +130,17 @@ pub fn ladspa_dirs() -> Vec<PathBuf> {
         .collect()
 }
 
-/// Reads every plugin in one LADSPA library.
-pub fn ladspa_file(path: &Path) -> Result<Vec<PluginInfo>, String> {
+/// Reads every plugin in one LADSPA library, given by its host path.
+pub fn ladspa_file(host_file: &Path) -> Result<Vec<PluginInfo>, String> {
+    let mut list = ladspa_load(&host::to_sandbox(host_file))?;
+    let plugin = host::to_host(host_file).to_string_lossy().into_owned();
+    for info in &mut list {
+        info.plugin = plugin.clone();
+    }
+    Ok(list)
+}
+
+fn ladspa_load(path: &Path) -> Result<Vec<PluginInfo>, String> {
     let mut list = Vec::new();
     // SAFETY: loading a plugin library runs its initialisers; that is the
     // point of LADSPA hosting. The library is never unloaded (some plugins
@@ -215,12 +224,12 @@ pub fn scan_ladspa() -> Vec<PluginInfo> {
 // ---------------------------------------------------------------- LV2 (via lilv's command line tools)
 
 fn tool(program: &str, args: &[&str]) -> Option<String> {
-    let o = Command::new(program).args(args).output().ok()?;
+    let o = host::command(program).args(args).output().ok()?;
     Some(String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
 pub fn lv2_available() -> bool {
-    crate::pipewire::find_executable("lv2ls").is_some()
+    host::has("lv2ls")
 }
 
 pub fn scan_lv2() -> Vec<PluginInfo> {
@@ -321,7 +330,7 @@ pub fn parse_lv2info(info: &mut PluginInfo, out: &str) {
 }
 
 pub fn lv2_details(uri: &str) -> Result<PluginInfo, String> {
-    if crate::pipewire::find_executable("lv2info").is_none() {
+    if !host::has("lv2info") {
         return Err("lv2info is not installed (it is part of the lilv utilities).".into());
     }
     let out = tool("lv2info", &[uri]).unwrap_or_default();

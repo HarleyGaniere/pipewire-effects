@@ -50,11 +50,74 @@ rather load it inside the main daemon. Don't also keep the chain active in that 
 **Make Default** makes the running chain the default output or input device
 (through `wpctl`, or `pactl` as a fallback).
 
+## Flatpak
+
+This is the easiest way to install on Fedora Kinoite, Silverblue and other
+atomic systems, and works on any distribution. You need Flathub:
+
+```bash
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+```
+
+Install the builder:
+
+```bash
+flatpak install --user flathub org.flatpak.Builder
+```
+
+Then build and install from the repository folder:
+
+```bash
+git clone https://github.com/HarleyGaniere/pipewire-effects.git
+```
+
+```bash
+cd pipewire-effects
+```
+
+```bash
+flatpak run org.flatpak.Builder --user --install --install-deps-from=flathub --force-clean build-dir flatpak/io.github.HarleyGaniere.PipeWireEffects.yml
+```
+
+Run it from the menu (**PipeWire Effects**) or with:
+
+```bash
+flatpak run io.github.HarleyGaniere.PipeWireEffects
+```
+
+Every push also builds a bundle on GitHub Actions (**Actions → Flatpak →
+Artifacts**). Install a downloaded bundle with:
+
+```bash
+flatpak install --user pipewire-effects.flatpak
+```
+
+About the sandbox: the chains run as PipeWire processes on the host, under
+systemd user services. The app therefore uses `flatpak-spawn --host` to run
+`pw-dump`, `wpctl`, `systemctl --user`, `journalctl` and the lilv tools. That
+permission (`org.freedesktop.Flatpak`) means the sandbox does not really
+confine the app. The app also reads your home folder (for impulse response
+files) and the system's `/usr` (for LADSPA plugins), and writes only
+`~/.config/pwfx` and `~/.config/systemd/user`. Configs are shared with a
+non-Flatpak install. A LADSPA plugin that needs libraries the KDE runtime
+lacks won't show in the plugin browser. You can still add it by typing its
+path, label and port names.
+
+After changing dependencies in `Cargo.lock`, regenerate the offline crate list:
+
+```bash
+python3 flatpak/cargo-sources.py
+```
+
 ## Building
 
 You need Rust (stable), Qt 6 with Qt Quick, and a C++ compiler. The compiler
 is needed because Qt itself is C++ and CXX-Qt generates binding code at build
 time; there is no C or C++ source in this project.
+
+On Fedora Kinoite or Silverblue, build inside a toolbox (`toolbox create`,
+then `toolbox enter`) with the Fedora packages below, then run the binary on
+the host. Or use the Flatpak above.
 
 Arch:
 
@@ -99,8 +162,15 @@ cargo install --path .
 ```
 
 ```bash
-install -Dm644 data/pwfx.desktop ~/.local/share/applications/pwfx.desktop
+install -Dm644 data/io.github.HarleyGaniere.PipeWireEffects.desktop ~/.local/share/applications/io.github.HarleyGaniere.PipeWireEffects.desktop
 ```
+
+```bash
+install -Dm644 data/io.github.HarleyGaniere.PipeWireEffects.svg ~/.local/share/icons/hicolor/scalable/apps/io.github.HarleyGaniere.PipeWireEffects.svg
+```
+
+`cargo install` puts `pwfx` in `~/.cargo/bin`, which must be on your `PATH`
+for the menu entry to work.
 
 Run the tests:
 
@@ -138,8 +208,11 @@ cargo test
 | `src/pipewire.rs` | Device list (`pw-dump`), default device, systemd service control |
 | `src/plugins.rs` | LADSPA scanning (loads plugin libraries directly), LV2 via lilv tools, audio file channel detection |
 | `src/eq.rs` | EQ frequency response and EqualizerAPO / AutoEq import/export |
+| `src/host.rs` | Running host programs and mapping host paths, also from inside Flatpak |
 | `src/bridge.rs` | The `Backend` object the QML interface talks to |
 | `qml/` | The interface |
+| `data/` | Desktop entry, icon, AppStream metainfo |
+| `flatpak/` | Flatpak manifest and offline crate list |
 
 ## Notes
 

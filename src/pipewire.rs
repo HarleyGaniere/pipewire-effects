@@ -1,12 +1,12 @@
 //! Talks to PipeWire (pw-dump, wpctl) and systemd (one user service per chain).
 
 use crate::confgen;
+use crate::host;
 use crate::model::{config_dir, write_atomic, xdg_config_home, Chain};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -37,11 +37,6 @@ impl State {
     }
 }
 
-pub fn find_executable(name: &str) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path).map(|d| d.join(name)).find(|p| p.is_file())
-}
-
 struct Output {
     ok: bool,
     stdout: String,
@@ -49,7 +44,7 @@ struct Output {
 }
 
 fn run(program: &str, args: &[&str]) -> Output {
-    match Command::new(program).args(args).output() {
+    match host::command(program).args(args).output() {
         Ok(o) => {
             let stderr = String::from_utf8_lossy(&o.stderr).trim().to_string();
             Output {
@@ -131,7 +126,7 @@ pub fn set_default(node_name: &str) -> Result<(), String> {
             continue;
         }
         let mut err = String::new();
-        if find_executable("wpctl").is_some() {
+        if host::has("wpctl") {
             let id = o.get("id").and_then(Value::as_i64).unwrap_or(-1).to_string();
             let r = run("wpctl", &["set-default", &id]);
             if r.ok {
@@ -139,7 +134,7 @@ pub fn set_default(node_name: &str) -> Result<(), String> {
             }
             err = r.stderr;
         }
-        if find_executable("pactl").is_some() {
+        if host::has("pactl") {
             let cmd = if prop(p, "media.class") == "Audio/Sink" { "set-default-sink" } else { "set-default-source" };
             let r = run("pactl", &[cmd, node_name]);
             if r.ok {
@@ -165,11 +160,11 @@ fn unit_name(id: &str) -> String {
 }
 
 pub fn systemd_available() -> bool {
-    find_executable("systemctl").is_some()
+    host::has("systemctl")
 }
 
 fn unit_text() -> String {
-    let pw = find_executable("pipewire").unwrap_or_else(|| PathBuf::from("/usr/bin/pipewire"));
+    let pw = host::which("pipewire").unwrap_or_else(|| PathBuf::from("/usr/bin/pipewire"));
     // systemd treats % as a specifier, so escape it in paths.
     let esc = |p: &Path| p.to_string_lossy().replace('%', "%%");
     format!(

@@ -1,2 +1,6 @@
 /target
 .qmlls.ini
+/build-dir
+/.flatpak-builder
+/repo
+*.flatpak

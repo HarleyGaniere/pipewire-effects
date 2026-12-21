@@ -228,9 +228,12 @@ pub struct Store {
     pub chains: Vec<Chain>,
 }
 
-/// `$XDG_CONFIG_HOME` or `~/.config`.
+/// `$XDG_CONFIG_HOME` or `~/.config`. Inside Flatpak this is the host's
+/// directory, not the sandbox's own: the chain configs and the systemd unit
+/// are read by host processes.
 pub fn xdg_config_home() -> PathBuf {
-    match std::env::var_os("XDG_CONFIG_HOME") {
+    let var = if crate::host::in_flatpak() { "HOST_XDG_CONFIG_HOME" } else { "XDG_CONFIG_HOME" };
+    match std::env::var_os(var) {
         Some(p) if !p.is_empty() => PathBuf::from(p),
         _ => PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"),
     }

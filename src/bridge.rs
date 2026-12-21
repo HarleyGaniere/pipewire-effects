@@ -107,7 +107,7 @@ pub mod qobject {
 
 use crate::model::{config_dir, make_slug, Chain, Effect, EqBand, Store};
 use crate::pipewire::{self, Device, State};
-use crate::{confgen, eq, plugins};
+use crate::{confgen, eq, host, plugins};
 use core::pin::Pin;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::QString;
@@ -295,7 +295,7 @@ impl qobject::Backend {
     fn refresh_all(mut self: Pin<&mut Self>) {
         self.as_mut().refresh_devices();
         self.as_mut().poll_states();
-        if pipewire::find_executable("pipewire").is_none() {
+        if !host::has("pipewire") {
             self.as_mut().status(qs("The pipewire executable was not found."));
         } else if !pipewire::systemd_available() {
             self.as_mut().status(qs("systemctl was not found; chains cannot be started automatically."));
@@ -612,7 +612,7 @@ impl qobject::Backend {
     }
 
     fn audio_file_channels(&self, path: &QString) -> i32 {
-        plugins::audio_file_channels(Path::new(&path.to_string())) as i32
+        plugins::audio_file_channels(&host::to_sandbox(Path::new(&path.to_string()))) as i32
     }
 
     fn url_to_path(&self, url: &QString) -> QString {
@@ -620,13 +620,13 @@ impl qobject::Backend {
     }
 
     fn file_exists(&self, path: &QString) -> bool {
-        Path::new(&path.to_string()).exists()
+        host::to_sandbox(Path::new(&path.to_string())).exists()
     }
 
     fn open_config_dir(&self) {
         let dir = config_dir();
         let _ = std::fs::create_dir_all(&dir);
-        let _ = std::process::Command::new("xdg-open").arg(&dir).spawn();
+        let _ = host::command("xdg-open").arg(&dir).spawn();
     }
 
     fn config_dir(&self) -> QString {
