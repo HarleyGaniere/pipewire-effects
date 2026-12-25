@@ -2,7 +2,7 @@ name: Flatpak
 
 on:
   push:
-    branches: [main, flatpak, smoke-check]
+    branches: [main, flatpak]
   pull_request:
   workflow_dispatch:
 
