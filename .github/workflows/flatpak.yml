@@ -2,7 +2,7 @@ name: Flatpak
 
 on:
   push:
-    branches: [main, flatpak]
+    branches: [main, flatpak, smoke-check]
   pull_request:
   workflow_dispatch:
 
@@ -19,3 +19,13 @@ jobs:
           bundle: pipewire-effects.flatpak
           manifest-path: flatpak/io.github.HarleyGaniere.PipeWireEffects.yml
           cache-key: flatpak-builder-${{ github.sha }}
+      - name: Check that the interface loads
+        run: |
+          set +e
+          timeout 15 flatpak-builder --run flatpak_app flatpak/io.github.HarleyGaniere.PipeWireEffects.yml \
+            env QT_QPA_PLATFORM=offscreen pwfx > run.log 2>&1
+          cat run.log
+          if grep -qE "failed to load component|unavailable|Cannot assign|ReferenceError|TypeError" run.log; then
+            echo "::error::The QML interface failed to load"
+            exit 1
+          fi
