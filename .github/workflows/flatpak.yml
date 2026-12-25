@@ -23,9 +23,9 @@ jobs:
         run: |
           [ -s /etc/machine-id ] || tr -d - < /proc/sys/kernel/random/uuid > /etc/machine-id
           set +e
-          timeout 20 flatpak-builder --disable-rofiles-fuse --run flatpak_app \
-            flatpak/io.github.HarleyGaniere.PipeWireEffects.yml \
-            env QT_QPA_PLATFORM=offscreen pwfx > run.log 2>&1
+          flatpak install --user -y --noninteractive pipewire-effects.flatpak
+          timeout 20 flatpak run --env=QT_QPA_PLATFORM=offscreen \
+            io.github.HarleyGaniere.PipeWireEffects > run.log 2>&1
           status=$?
           cat run.log
           if [ $status -ne 124 ]; then
