@@ -27,7 +27,7 @@ ColumnLayout {
             onMoved: editor.set(value)
             wheelEnabled: activeFocus
         }
-        DoubleSpinBox {
+        PwSpinBox {
             realFrom: -60; realTo: 24; realStep: 0.5; decimals: 1; suffix: "dB"
             realValue: editor.effect ? editor.effect.gainDb : 0
             onRealValueModified: (v) => editor.set(v)

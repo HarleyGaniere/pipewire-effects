@@ -4,7 +4,7 @@ fn main() {
     CxxQtBuilder::new_qml_module(QmlModule::new("org.pwfx").qml_files([
         "qml/Main.qml",
         "qml/ChainPage.qml",
-        "qml/DoubleSpinBox.qml",
+        "qml/PwSpinBox.qml",
         "qml/EqEditor.qml",
         "qml/EqGraph.qml",
         "qml/ConvolverEditor.qml",

@@ -76,7 +76,7 @@ ColumnLayout {
         }
 
         Label { text: qsTr("Gain:"); Layout.alignment: Qt.AlignRight }
-        DoubleSpinBox {
+        PwSpinBox {
             realFrom: -60; realTo: 24; realStep: 0.5; decimals: 1; suffix: "dB"
             realValue: editor.effect ? editor.effect.irGainDb : 0
             onRealValueModified: (v) => { editor.effect.irGainDb = v; editor.touch() }

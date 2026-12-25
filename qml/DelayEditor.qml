@@ -11,7 +11,7 @@ ColumnLayout {
 
     RowLayout {
         Label { text: qsTr("Delay:") }
-        DoubleSpinBox {
+        PwSpinBox {
             id: ms
             realFrom: 0; realTo: 10000; realStep: 1; decimals: 2; suffix: "ms"
             realValue: editor.effect ? editor.effect.delayMs : 0

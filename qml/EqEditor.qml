@@ -91,7 +91,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Label { text: qsTr("Preamp:") }
-        DoubleSpinBox {
+        PwSpinBox {
             realFrom: -30; realTo: 30; realStep: 0.5; decimals: 1; suffix: "dB"
             realValue: editor.effect ? editor.effect.preamp : 0
             onRealValueModified: (v) => { editor.effect.preamp = v; editor.touch() }
@@ -206,7 +206,7 @@ ColumnLayout {
                                 onActivated: (i) => editor.setBand(row.index, "type", editor.types[i].value)
                                 wheelEnabled: activeFocus
                             }
-                            DoubleSpinBox {
+                            PwSpinBox {
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 100
                                 realFrom: 10; realTo: 24000; decimals: 1; suffix: "Hz"
@@ -215,7 +215,7 @@ ColumnLayout {
                                 onRealValueModified: (v) => editor.setBand(row.index, "freq", v)
                                 onActiveFocusChanged: if (activeFocus) editor.selectedBand = row.index
                             }
-                            DoubleSpinBox {
+                            PwSpinBox {
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 100
                                 realFrom: -30; realTo: 30; realStep: 0.5; decimals: 1; suffix: "dB"
@@ -224,7 +224,7 @@ ColumnLayout {
                                 onRealValueModified: (v) => editor.setBand(row.index, "gain", v)
                                 onActiveFocusChanged: if (activeFocus) editor.selectedBand = row.index
                             }
-                            DoubleSpinBox {
+                            PwSpinBox {
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 100
                                 realFrom: 0.05; realTo: 30; realStep: 0.05; decimals: 2

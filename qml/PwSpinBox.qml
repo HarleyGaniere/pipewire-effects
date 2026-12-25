@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls
 
 // A SpinBox for real numbers. Set realValue/realFrom/realTo; listen to realValueModified.
+// Not named DoubleSpinBox: Qt 6.11 added a control with that name, and it would
+// shadow this one.
 SpinBox {
     id: control
 
